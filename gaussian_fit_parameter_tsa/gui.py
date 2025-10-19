@@ -9,6 +9,7 @@ import numpy as np
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg, NavigationToolbar2Tk
 from matplotlib.figure import Figure
 
+from gaussian_fit_parameter_tsa.config_loader import ConfigLoader
 from gaussian_fit_parameter_tsa.csv_loader import (
     CSVDataLoader,
     parse_timestamp_from_filename,
@@ -32,6 +33,7 @@ class GaussianFitApp:
 
         # Data storage
         self.csv_loader = CSVDataLoader()
+        self.config_loader = ConfigLoader()
         self.loaded_files: List[str] = []
         self.current_file: Optional[str] = None
         self.current_channel: Optional[str] = None
@@ -67,15 +69,21 @@ class GaussianFitApp:
         ttk.Button(file_frame, text="Load Folder", command=self.load_folder).grid(
             row=0, column=1, padx=(0, 5)
         )
+        ttk.Button(file_frame, text="Load Config", command=self.load_config).grid(
+            row=0, column=2, padx=(0, 5)
+        )
+        ttk.Button(file_frame, text="Save Config", command=self.save_config).grid(
+            row=0, column=3, padx=(0, 5)
+        )
 
         self.file_var = tk.StringVar()
         self.file_combo = ttk.Combobox(
             file_frame, textvariable=self.file_var, state="readonly", width=50
         )
-        self.file_combo.grid(row=0, column=2, padx=(5, 0), sticky="ew")
+        self.file_combo.grid(row=0, column=4, padx=(5, 0), sticky="ew")
         self.file_combo.bind("<<ComboboxSelected>>", self.on_file_selected)
 
-        file_frame.columnconfigure(2, weight=1)
+        file_frame.columnconfigure(4, weight=1)
 
         # Channel selection frame
         channel_frame = ttk.LabelFrame(
@@ -186,6 +194,8 @@ class GaussianFitApp:
         # Bind keyboard shortcuts
         self.root.bind("<Control-o>", lambda e: self.load_files())
         self.root.bind("<Control-Shift-O>", lambda e: self.load_folder())
+        self.root.bind("<Control-l>", lambda e: self.load_config())
+        self.root.bind("<Control-s>", lambda e: self.save_config())
 
         # Make sure the root window can receive focus for keyboard shortcuts
         self.root.focus_set()
@@ -222,6 +232,83 @@ class GaussianFitApp:
                     )
                 except tk.TclError:
                     print("Warning: No supported files found in the selected folder.")
+
+    def load_config(self) -> None:
+        """Load files from a JSON configuration file."""
+        config_path = filedialog.askopenfilename(
+            title="Select configuration file",
+            filetypes=[
+                ("JSON files", "*.json"),
+                ("All files", "*.*"),
+            ],
+        )
+
+        if config_path:
+            file_paths = self.config_loader.load_config(config_path)
+            if file_paths:
+                self.load_files_from_paths(file_paths)
+            else:
+                try:
+                    messagebox.showerror(
+                        "Error",
+                        "Failed to load configuration file or no valid files found.",
+                    )
+                except tk.TclError:
+                    print(
+                        "Error: Failed to load configuration file or no valid files found."
+                    )
+
+    def save_config(self) -> None:
+        """Save current loaded files to a JSON configuration file."""
+        if not self.loaded_files:
+            try:
+                messagebox.showwarning(
+                    "No Files", "No files are currently loaded to save."
+                )
+            except tk.TclError:
+                print("Warning: No files are currently loaded to save.")
+            return
+
+        config_path = filedialog.asksaveasfilename(
+            title="Save configuration file",
+            defaultextension=".json",
+            filetypes=[
+                ("JSON files", "*.json"),
+                ("All files", "*.*"),
+            ],
+        )
+
+        if config_path:
+            # Ask user if they want to use relative or absolute paths
+            use_relative = False
+            try:
+                result = messagebox.askyesno(
+                    "Path Type",
+                    "Do you want to save file paths as relative paths?\n\n"
+                    "Yes: Paths will be relative to the config file location\n"
+                    "No: Paths will be saved as absolute paths",
+                )
+                use_relative = result
+            except tk.TclError:
+                print("Using absolute paths (default)")
+
+            success = self.config_loader.save_config(
+                config_path, self.loaded_files, use_relative_paths=use_relative
+            )
+
+            if success:
+                try:
+                    messagebox.showinfo(
+                        "Success",
+                        f"Configuration saved successfully to:\n{config_path}",
+                    )
+                except tk.TclError:
+                    print(f"Success: Configuration saved to {config_path}")
+            else:
+                try:
+                    messagebox.showerror("Error", "Failed to save configuration file.")
+                except tk.TclError:
+                    print("Error: Failed to save configuration file.")
 
     def load_files_from_paths(self, file_paths: List[str]) -> None:
         """Load files from the given paths."""

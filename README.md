@@ -42,6 +42,40 @@ Or using the command-line script:
 gaussian-fit-parameter-tsa
 ```
 
+### Loading Files
+
+The GUI provides several ways to load CSV files:
+
+1. **Load Files**: Select individual CSV files manually
+2. **Load Folder**: Select a folder and automatically load all CSV files in it
+3. **Load Config**: Load files from a JSON configuration file
+4. **Save Config**: Save currently loaded files to a JSON configuration file for later reuse
+
+#### Configuration File Format
+
+The JSON configuration file has a simple structure:
+
+```json
+{
+  "files": [
+    "/absolute/path/to/file1.csv",
+    "/absolute/path/to/file2.csv",
+    "relative/path/to/file3.csv"
+  ]
+}
+```
+
+- File paths can be absolute or relative
+- Relative paths are resolved relative to the configuration file's directory
+- See `example_config.json` for a template
+
+#### Keyboard Shortcuts
+
+- **Ctrl+O**: Load Files
+- **Shift+Ctrl+O**: Load Folder
+- **Ctrl+L**: Load Config
+- **Ctrl+S**: Save Config
+
 ## Development
 
 ### Setting up Development Environment

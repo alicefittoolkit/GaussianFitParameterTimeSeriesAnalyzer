@@ -1,0 +1,8 @@
+{
+  "files": [
+    "/absolute/path/to/file1.csv",
+    "/absolute/path/to/file2.csv",
+    "relative/path/to/file3.csv",
+    "data/measurements/2024-01-15-sample.csv"
+  ]
+}
